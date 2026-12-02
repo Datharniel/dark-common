@@ -52,7 +52,7 @@ dark_common_add_to(MyApp)                              # the shared sources and 
 target_sources(MyAppTests PRIVATE ${DARK_COMMON_TESTS}) # the shared tests, with the app's own
 ```
 
-In the app's web interface (`ui/`), `vite.config.ts` points `@dark/ui` at `../libs/dark-common/ui` (and dedupes React, so the shared files use the app's copy), and `tsconfig.json` has the same path. Then:
+In the app's web interface (`ui/`), `vite.config.ts` points `@dark/ui` at `../libs/dark-common/ui` (and dedupes React, so the shared files use the app's copy), and `tsconfig.json` has the same path. `bridge.ts` imports JUCE's own page library, `@juce-framework/webview` (JUCE 9: `libs/JUCE/modules/juce_gui_extra/native/typescript/webview-interop`, a `file:` dependency of the app's `ui/package.json`); the app's `vite.config.ts` dedupes it and its `tsconfig.json` maps it to `./node_modules/@juce-framework/webview`, so the shared file uses the app's copy. Then:
 
 ```ts
 import { ValueKnob } from "@dark/ui/Knob";

@@ -20,7 +20,7 @@ if(DARK_JUCE_DIR)
     add_subdirectory("${DARK_JUCE_DIR}" juce EXCLUDE_FROM_ALL)
 else()
     FetchContent_Declare(juce GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
-                              GIT_TAG ea77444750de45e036e0279bb0291144bf8e3688 GIT_SHALLOW FALSE)
+                              GIT_TAG d60b7a78030661574a615b586d9325ba7a7fa7dd GIT_SHALLOW FALSE)  # 9.0.5
     FetchContent_MakeAvailable(juce)
 endif()
 
