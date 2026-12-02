@@ -121,6 +121,17 @@ TEST_CASE("MidiSource: matching, learning and saving", "[midi]")
         CHECK(MidiSource::typeFromId(MidiSource::typeId(t), MidiSource::Type::note) == t);
 
     CHECK(MidiSource::typeFromId("junk", MidiSource::Type::controlChange) == MidiSource::Type::controlChange);
+
+    for (const auto& source : { cc, note, pc })
+    {
+        auto* object = new juce::DynamicObject();
+        source.writeTo(*object);
+        const juce::var saved(object);
+        CHECK(MidiSource::readFrom(juce::JSON::parse(juce::JSON::toString(saved)), MidiSource::Type::note) == source);
+    }
+
+    const auto junk = MidiSource::readFrom(juce::JSON::parse(R"({"type": "x", "channel": 40, "number": 300})"), MidiSource::Type::controlChange);
+    CHECK(junk == MidiSource { MidiSource::Type::controlChange, 16, 127 });
     CHECK(pc.describe() == "PC 3, any channel");
     CHECK(pc.describe(true) == "PC 4, any channel");
     CHECK(note.describe() == "Note C2, channel 2");

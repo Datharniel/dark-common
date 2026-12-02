@@ -78,6 +78,22 @@ MidiSource::Type MidiSource::typeFromId(const juce::String& id, Type fallback) n
     return fallback;
 }
 
+void MidiSource::writeTo(juce::DynamicObject& object) const
+{
+    object.setProperty("type", typeId(type));
+    object.setProperty("channel", (int) channel);
+    object.setProperty("number", (int) number);
+}
+
+MidiSource MidiSource::readFrom(const juce::var& object, Type fallback)
+{
+    MidiSource s;
+    s.type = typeFromId(object.getProperty("type", {}).toString(), fallback);
+    s.channel = (std::uint8_t) juce::jlimit(0, 16, (int) object.getProperty("channel", 0));
+    s.number = (std::uint8_t) juce::jlimit(0, 127, (int) object.getProperty("number", 0));
+    return s;
+}
+
 juce::String MidiSource::describe(bool programNumbersStartAtOne) const
 {
     juce::String text;

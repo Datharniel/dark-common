@@ -41,6 +41,12 @@ struct MidiSource
     static const char* typeId(Type type) noexcept;
     static Type typeFromId(const juce::String& id, Type fallback) noexcept;
 
+    /** Saves "type", "channel" and "number" into a mapping's JSON object (both apps' files use these keys). */
+    void writeTo(juce::DynamicObject& object) const;
+
+    /** Reads them back (a missing or unknown type is `fallback`; numbers are kept in range). */
+    static MidiSource readFrom(const juce::var& object, Type fallback);
+
     /** "PC 3, any channel", "CC 64, channel 2", "Note C3, any channel". */
     juce::String describe(bool programNumbersStartAtOne = false) const;
 

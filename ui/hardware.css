@@ -1,0 +1,499 @@
+/* The hardware every Dark app is built from (Dark Growl, Dark Pride; Dark Prowler draws the same in C++):
+   a lacquered, striped case framed in chrome, brushed plates with screws, glass screens, keycaps, LEDs, 3D knobs,
+   LED-ladder meters, segmented switches and dropdowns.
+
+   Each app imports this first, then sets its colours in :root (--case, --tiger, --ink, --lit-top...: see the
+   apps' theme) and adds its own layout. Fix the look of a shared part here, and both apps get it. */
+
+/* Metal Mania (SIL OFL 1.1, Open Window 2012), embedded unmodified: only for the name. */
+@font-face {
+  font-family: "Metal Mania";
+  src: url("./assets/fonts/MetalMania-Regular.ttf") format("truetype");
+  font-display: block;
+}
+
+:root {
+  --font: "Avenir Next Condensed", "Avenir Next", "Arial Narrow", "Helvetica Neue", sans-serif;
+  --gap: 14px;
+
+  /* Shared recipes */
+  --chrome: linear-gradient(180deg, var(--chrome-hi) 0%, var(--chrome-mid) 22%, var(--chrome-lo) 48%, var(--chrome-mid) 70%, var(--chrome-hi) 100%);
+  --glass:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015) 42%, transparent 43%),
+    linear-gradient(180deg, var(--glass-top), var(--glass-bottom));
+  --glass-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.85),
+    inset 1px 0 2px rgba(0, 0, 0, 0.45),
+    0 0 0 1px #000,
+    0 0 0 2.5px var(--bezel-bottom),
+    0 -1px 0 2.5px var(--bezel-top),
+    0 1px 0 3px rgba(255, 255, 255, 0.06);
+  --screws:
+    url("./assets/screw-a.svg") left 5px top 5px / 10px no-repeat,
+    url("./assets/screw-b.svg") right 5px top 5px / 10px no-repeat,
+    url("./assets/screw-c.svg") left 5px bottom 5px / 10px no-repeat,
+    url("./assets/screw-b.svg") right 5px bottom 5px / 10px no-repeat;
+  --brushed: url("./assets/brushed.svg") 0 0 / 512px 160px repeat;
+
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #root { height: 100%; margin: 0; }
+
+body {
+  /* The case: tiger stripes under a clear lacquer (a soft light from above, darker towards
+     the corners), so they stay quiet behind the controls. */
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent 22%),
+    radial-gradient(ellipse 80% 70% at 50% 40%, transparent 50%, rgba(0, 0, 0, 0.45) 100%),
+    var(--tiger) 0 0 / 1120px 720px repeat,
+    var(--case);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.3;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow: hidden;
+}
+
+/* The frame round the window: a powder-coated rim, then a chrome trim where the lacquered
+   inlay begins. Both sit above the page but never take the mouse. */
+body::before,
+body::after {
+  content: "";
+  position: fixed;
+  pointer-events: none;
+  z-index: 10;
+}
+
+body::before {
+  inset: 0;
+  border: 5px solid var(--rim);
+  box-shadow: inset 0 0 0 1px #000, inset 0 0 16px 2px rgba(0, 0, 0, 0.6);
+}
+
+body::after {
+  inset: 5px;
+  border: 1.5px solid transparent;
+  border-image: linear-gradient(160deg, var(--chrome-hi), var(--chrome-lo) 30%, var(--chrome-mid) 55%, var(--chrome-lo) 75%, var(--chrome-hi)) 1;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.7);
+}
+
+button, select, input { font: inherit; color: inherit; }
+
+input { user-select: text; -webkit-user-select: text; }
+
+:focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; border-radius: 6px; }
+
+/* ---------- Top bar ---------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 8px 22px 8px 24px;
+  border-radius: 10px;
+}
+
+.wordmark {
+  margin: 0;
+  font-family: "Metal Mania", var(--font);
+  font-size: 38px;
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  /* Gold enamel: white-hot at the top, the accent below, with a dark edge and a soft glow. */
+  background: linear-gradient(180deg, var(--signal-hot) 0%, var(--lit-top) 30%, var(--signal) 62%, var(--signal-deep) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.9)) drop-shadow(0 0 10px var(--signal-glow));
+}
+
+/* Keycaps: a raised top with a lit bevel, a front wall, and a shadow. They sink when pressed. */
+.btn {
+  position: relative;
+  padding: 6px 13px 7px;
+  background: linear-gradient(180deg, var(--key-top), var(--key-bottom));
+  border: 1px solid #000;
+  border-radius: 6px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.35),
+    0 2px 0 #050407,
+    1px 3px 5px rgba(0, 0, 0, 0.5);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 500;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.7);
+  cursor: pointer;
+  transition: filter 120ms, transform 60ms, box-shadow 60ms;
+}
+
+.btn-primary {
+  background: linear-gradient(180deg, var(--lit-top), var(--lit-bottom));
+  color: var(--on-lit);
+  font-weight: 700;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.18),
+    0 2px 0 #050407,
+    0 0 12px var(--signal-haze),
+    1px 3px 5px rgba(0, 0, 0, 0.5);
+}
+
+.btn[data-danger] {
+  color: #ffd9de;
+  background: linear-gradient(180deg, #5a1f2a, #2f0f16);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.35),
+    0 2px 0 #050407,
+    0 0 10px rgba(255, 61, 94, 0.35),
+    1px 3px 5px rgba(0, 0, 0, 0.5);
+}
+
+/* ---------- Level meters: an LED ladder behind glass ---------- */
+.level-meter {
+  --bar-height: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Clip light: a dot in a chrome bezel. */
+.level-meter .clip {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, #3a171d 0 1.5px, #1a080c 3px, #050203 3.5px, transparent 3.6px),
+    linear-gradient(180deg, var(--chrome-hi), var(--chrome-lo));
+  box-shadow: 0 0 0 0.5px #000, 0 1px 1px rgba(0, 0, 0, 0.6);
+}
+
+.level-meter .clip[data-on="true"] {
+  background:
+    radial-gradient(circle at 50% 50%, #fff 0 0.8px, #ff9aa8 1.6px, var(--clip) 3px, #5a0010 3.5px, transparent 3.6px),
+    linear-gradient(180deg, var(--chrome-hi), var(--chrome-lo));
+  box-shadow: 0 0 0 0.5px #000, 0 0 8px rgba(255, 61, 94, 0.9);
+}
+
+.level-meter .bars {
+  position: relative;
+  height: calc(var(--bar-height) + 6px);
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--glass);
+  border-radius: 3px;
+  box-shadow: var(--glass-shadow);
+}
+
+/* The glass sheen, over the LEDs. */
+.level-meter .bars::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 3px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.02) 35%, transparent 36%);
+  pointer-events: none;
+}
+
+.level-meter .bar {
+  position: relative;
+  width: 6px;
+  height: var(--bar-height);
+  /* the unlit LEDs, faintly coloured as they would be behind the glass */
+  background: linear-gradient(to top, var(--signal-off) 0%, var(--signal-off) 82%, #3d3420 86%, #3d1a20 97%);
+  background-size: 100% var(--bar-height);
+  overflow: hidden;
+}
+
+/* The lit LEDs: accent, then amber from -6 dBFS, red in the last dB before 0. */
+.level-meter .fill {
+  position: absolute;
+  inset: auto 0 0 0;
+  background: linear-gradient(to top, var(--signal) 0%, var(--signal) 82%, var(--amber) 86%, var(--amber) 95%, var(--clip) 97%);
+  background-size: 100% var(--bar-height); /* the gradient stays put; the fill just reveals it */
+  background-position: bottom;
+}
+
+/* Gaps between the LEDs: a static overlay, so only the fill's height changes per frame. */
+.level-meter .bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(to top, transparent 0 3px, rgba(4, 3, 6, 0.92) 3px 4px);
+}
+
+.level-meter .hold { position: absolute; left: 0; right: 0; height: 2px; background: var(--signal-hot); z-index: 1; }
+
+/* A switch: an LED in a chrome bezel. */
+.led {
+  position: relative;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: linear-gradient(180deg, var(--chrome-hi), var(--chrome-mid) 45%, var(--chrome-lo));
+  box-shadow: 0 0 0 1px #000, 1px 2px 3px rgba(0, 0, 0, 0.6);
+  cursor: pointer;
+  transition: box-shadow 120ms, filter 120ms;
+}
+
+.led::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 32%, rgba(255, 255, 255, 0.35) 0 1.2px, var(--signal-off) 3px, #0b0910 100%);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.85), inset 0 1px 2px rgba(0, 0, 0, 0.7);
+  transition: background 120ms;
+}
+
+.led:hover { filter: brightness(1.15); }
+
+.led:active::after { transform: scale(0.94); }
+
+.led[aria-pressed="true"] {
+  box-shadow: 0 0 0 1px #000, 1px 2px 3px rgba(0, 0, 0, 0.6), 0 0 10px var(--signal-glow), 0 0 22px var(--signal-haze);
+}
+
+.led[aria-pressed="true"]::after {
+  background: radial-gradient(circle at 38% 32%, #fff 0 1px, var(--signal-hot) 2px, var(--signal) 5px, var(--signal-deep) 100%);
+}
+
+.led:focus-visible { border-radius: 50%; }
+
+/* ---------- Dropdowns on small glass screens ---------- */
+.choice-select {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  color: var(--ink-dim);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.choice-select > span { padding-left: 2px; text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.8); }
+
+.choice-select select {
+  appearance: none;
+  -webkit-appearance: none;
+  width: calc(100% - 6px);
+  min-width: 0;
+  margin: 0 3px 3px;
+  padding: 3px 20px 3px 8px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M1 1l3 3 3-3' fill='none' stroke='%23ffffff' stroke-opacity='0.7' stroke-width='1.3'/%3E%3C/svg%3E") no-repeat right 7px center,
+    var(--glass);
+  border: 0;
+  border-radius: 4px;
+  box-shadow: var(--glass-shadow);
+  color: var(--screen-ink);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  text-overflow: ellipsis;
+  text-shadow: 0 0 6px var(--signal-haze);
+  cursor: pointer;
+}
+
+.choice-select select option { color: var(--ink); background: var(--well); }
+
+/* ---------- Segmented switch: keycaps in a milled pocket ---------- */
+.segmented {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 4px;
+  padding: 4px;
+  background: linear-gradient(180deg, #000, var(--well) 40%);
+  border-radius: 8px;
+  box-shadow:
+    inset 0 2px 4px rgba(0, 0, 0, 0.9),
+    inset 1px 0 2px rgba(0, 0, 0, 0.5),
+    0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+.segmented button {
+  padding: 3px 0 4px;
+  border: 1px solid #000;
+  border-radius: 5px;
+  background: linear-gradient(180deg, var(--key-top), var(--key-bottom));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.13),
+    inset 0 -2px 0 rgba(0, 0, 0, 0.35),
+    0 1.5px 0 #000;
+  color: var(--ink-dim);
+  font-weight: 500;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.7);
+  cursor: pointer;
+  transition: filter 120ms;
+}
+
+.segmented button:hover { filter: brightness(1.2); }
+
+/* The chosen key is pushed in and lit from inside. */
+.segmented button[aria-checked="true"] {
+  transform: translateY(1px);
+  background: linear-gradient(180deg, var(--lit-top), var(--lit-bottom));
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.2),
+    0 0.5px 0 #000,
+    0 0 10px var(--signal-haze);
+  color: var(--on-lit);
+  font-weight: 700;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+/* ---------- Knob ---------- */
+.knob {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  text-align: center;
+}
+
+.knob-dial { position: relative; flex: none; }
+
+.knob-dial svg { position: relative; display: block; overflow: visible; cursor: ns-resize; touch-action: none; }
+
+.knob-dial svg:focus-visible { border-radius: 50%; outline-offset: 1px; }
+
+.knob[data-disabled] { opacity: 0.35; }
+
+.knob[data-disabled] svg { cursor: default; }
+
+/* The skirt's foot: fluted black plastic, its long shadow falling down and to the right. */
+.knob-body {
+  position: absolute;
+  left: calc(50% - var(--skirt));
+  top: calc(50% - var(--skirt));
+  width: calc(2 * var(--skirt));
+  height: calc(2 * var(--skirt));
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, transparent 55%, rgba(0, 0, 0, 0.55) 100%),
+    repeating-conic-gradient(from 3deg, #3a3b42 0deg 3deg, #0b0b0e 3.6deg 6.6deg, #3a3b42 7.2deg);
+  box-shadow:
+    0 0 0 0.75px #000,
+    1.5px 3px 3px rgba(0, 0, 0, 0.6),
+    4px 8px 10px rgba(0, 0, 0, 0.45);
+}
+
+/* The skirt's top: knurled ring, lit from the top left, standing a little higher. */
+.knob-body::before {
+  content: "";
+  position: absolute;
+  inset: 1.5px;
+  border-radius: 50%;
+  transform: translateY(calc(-1 * var(--top-rise)));
+  background:
+    radial-gradient(circle at 34% 24%, rgba(255, 255, 255, 0.24), transparent 52%),
+    repeating-conic-gradient(from 0deg, rgba(255, 255, 255, 0.07) 0deg 2.4deg, rgba(0, 0, 0, 0.32) 3deg 5.4deg, rgba(255, 255, 255, 0.07) 6deg),
+    radial-gradient(circle at 42% 34%, #33343b, #18191d 60%, #0c0c0f);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
+    inset 0 -1px 1px rgba(0, 0, 0, 0.7),
+    0 1px 1px rgba(0, 0, 0, 0.6);
+}
+
+/* The cap: turned aluminium (machining rings and the fan of light they catch). */
+.knob-body::after {
+  content: "";
+  position: absolute;
+  left: calc(50% - var(--cap));
+  top: calc(50% - var(--cap));
+  width: calc(2 * var(--cap));
+  height: calc(2 * var(--cap));
+  border-radius: 50%;
+  transform: translateY(calc(-1 * var(--cap-rise)));
+  background:
+    radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.55), transparent 42%),
+    repeating-radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.07) 0 0.6px, rgba(0, 0, 0, 0.06) 0.6px 1.3px),
+    conic-gradient(from 18deg, var(--cap-hi), var(--cap-lo) 13%, var(--cap-hi) 26%, var(--cap-mid) 39%, var(--cap-hi) 51%, var(--cap-lo) 64%, var(--cap-hi) 77%, var(--cap-mid) 89%, var(--cap-hi));
+  box-shadow:
+    0 0 0 0.75px rgba(0, 0, 0, 0.8),
+    0 1.5px 2px rgba(0, 0, 0, 0.65),
+    inset 0 0.75px 0 rgba(255, 255, 255, 0.7),
+    inset 0 -1px 1.5px rgba(0, 0, 0, 0.35);
+}
+
+.knob-ticks { fill: none; stroke: var(--ink-faint); stroke-width: 1.3; stroke-linecap: round; opacity: 0.75; }
+
+/* The light pipe: a thin channel cut into the plate, dark inside, its lower lip catching light. */
+.knob-pipe { fill: none; stroke: #000; stroke-width: 1.8; stroke-linecap: round; opacity: 0.8; }
+
+.knob-pipe-lip { fill: none; stroke: rgba(255, 255, 255, 0.07); stroke-width: 1.8; stroke-linecap: round; }
+
+/* What is lit: the ticks and the pipe, each a halo, a coloured line and a white-hot middle. */
+.knob-lit path { fill: none; stroke-linecap: round; }
+
+.knob-lit .halo { stroke: var(--signal); stroke-width: 4; opacity: 0.22; }
+
+.knob-lit .line { stroke: var(--signal); stroke-width: 1.5; }
+
+.knob-lit .core { stroke: var(--signal-hot); stroke-width: 0.55; opacity: 0.85; }
+
+/* The pointer: a groove in the cap filled with black paint (its far wall lit), and a small
+   lens in the skirt. */
+.knob-groove { stroke: #121216; stroke-width: 1.8; stroke-linecap: round; }
+
+.knob-groove-lip { stroke: rgba(255, 255, 255, 0.55); stroke-width: 1.4; stroke-linecap: round; }
+
+.knob-lens-seat { fill: rgba(0, 0, 0, 0.6); }
+
+.knob-lens { fill: var(--signal); }
+
+.knob-lens-glint { fill: var(--signal-hot); }
+
+.knob-value-text {
+  margin-top: 3px;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.8);
+}
+
+.knob-label {
+  color: var(--ink-dim);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow: 0 -1px 0 rgba(0, 0, 0, 0.8);
+}
+
+/* ---------- Footer ---------- */
+.hint {
+  justify-self: start;
+  padding: 3px 10px;
+  background: linear-gradient(180deg, rgba(10, 8, 14, 0.85), rgba(10, 8, 14, 0.7));
+  border-radius: 5px;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.8), 0 1px 0 rgba(255, 255, 255, 0.06);
+  color: var(--ink-dim);
+  font-size: 12.5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+
+}
