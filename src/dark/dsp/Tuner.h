@@ -1,6 +1,7 @@
 #pragma once
 
 #include "dark/dsp/Biquad.h"
+#include "dark/dsp/PitchDetector.h"
 
 #include <juce_core/juce_core.h>
 
@@ -44,50 +45,6 @@ private:
     int factor = 2;
     int phase = 0;
     Biquad antiAlias1, antiAlias2;
-};
-
-/**
-    YIN pitch detector (de Cheveigne and Kawahara, 2002) with parabolic
-    refinement. Works from 30 Hz (below an 8-string's E1) to about 1.5 kHz.
-    A low note (under about 94 Hz, where the window holds fewer than four
-    periods) is measured again over four periods: steadier, mostly against hum.
-    Allocates in prepare() only. Message thread.
-*/
-class PitchDetector
-{
-public:
-    struct Result
-    {
-        bool valid = false;
-        float frequency = 0.0f;
-        float clarity = 0.0f; // 0..1, higher is a cleaner periodic signal
-        float level = 0.0f;   // RMS of what was analysed
-    };
-
-    static constexpr float minFrequency = 30.0f;
-    static constexpr float maxFrequency = 1500.0f;
-
-    void prepare(double sampleRate);
-
-    /** How many of the most recent samples detect() needs (lags run up to maxLag + 1, for the sub-sample refinement). */
-    /** How many of the newest samples detect() can use: with fewer (but at least getMinimumSamples()), low notes get no long look. */
-    int getRequiredSamples() const noexcept { return std::max(windowSize + maxLag + 1, longWindow + maxLag + 4); }
-    int getMinimumSamples() const noexcept { return windowSize + maxLag + 1; }
-
-    /**
-        `samples`: the newest `count` values, oldest first (TunerInput::readLatest gives them); `count` from
-        getMinimumSamples() to getRequiredSamples() (-1: getRequiredSamples()).
-    */
-    Result detect(const float* samples, int count = -1);
-
-private:
-    double rate = 24000.0;
-    int windowSize = 1024;
-    int longWindow = 3200; // low notes are measured again over this many samples (four periods): steadier
-    int minLag = 16;
-    int maxLag = 800;
-    std::vector<float> difference;    // normalised d'(tau)
-    std::vector<float> rawDifference; // d(tau), used for sub-sample refinement
 };
 
 /** Note name and cents for a frequency, relative to a reference A4. */
