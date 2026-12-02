@@ -1,0 +1,46 @@
+# dark-common
+
+Code shared by Datharniel's audio apps, so a fix in one is a fix in all:
+
+| App | Repository | Uses |
+| --- | --- | --- |
+| Dark Prowler | `guitar-gear` | the tuner, Biquad |
+| Dark Pride | `dark-pride` | the tuner |
+| Dark Growl | `dark-growl` | (next: its filters) |
+
+## What's here
+
+| File | What it is |
+| --- | --- |
+| `src/dark/dsp/Tuner.h`, `.cpp` | The tuner: `TunerInput` (audio thread: filter, decimate to about 24 kHz, a lock-free ring), `PitchDetector` (YIN, 30 Hz to 1.5 kHz), `TunerReading` (note and cents against A4), `TunerReader` (what a screen shows: the median of the last five readings, held half a second as the string fades). |
+| `src/dark/dsp/Biquad.h` | RBJ filters in double precision (shelves, peak, high/low-pass), updatable on the audio thread. |
+| `tests/` | Their tests, in Catch2. Each app runs them in its own test program. |
+
+Everything is in `namespace dark` and included as `#include "dark/dsp/Tuner.h"`. It needs `juce_core` (each app has JUCE).
+
+## In an app
+
+Added as a git submodule:
+
+```bash
+git submodule add https://github.com/Datharniel/dark-common.git libs/dark-common
+```
+
+In the app's `CMakeLists.txt`:
+
+```cmake
+include(libs/dark-common/dark-common.cmake)
+dark_common_add_to(MyApp)                              # the shared sources and the include path
+target_sources(MyAppTests PRIVATE ${DARK_COMMON_TESTS}) # the shared tests, with the app's own
+```
+
+## Fixing something here
+
+1. Fix it here, with a test in `tests/`, and push.
+2. In each app: `git -C libs/dark-common pull origin main`, then commit the submodule (`git add libs/dark-common`). Its tests run in that app's test program, so a fix that breaks an app shows up there.
+
+The apps pin a commit of this repo (that's what a submodule is), so nothing changes in an app until it's updated on purpose.
+
+## Licence
+
+GNU Affero General Public License v3.0, like Dark Prowler (see `LICENSE.md`). An app that includes this code is under the AGPL too when it's distributed.

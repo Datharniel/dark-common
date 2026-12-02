@@ -1,0 +1,22 @@
+# Code shared by Dark Prowler, Dark Pride and Dark Growl.
+#
+# In an app (this repo as a submodule, e.g. at libs/dark-common):
+#
+#     include(libs/dark-common/dark-common.cmake)
+#     dark_common_add_to(MyTarget)                         # the shared sources, and #include "dark/..."
+#     target_sources(MyTests PRIVATE ${DARK_COMMON_TESTS}) # its tests, in the app's own Catch2 test program
+#
+# The target must already have juce_core (every app has JUCE); the tests need Catch2 v3.
+
+set(DARK_COMMON_DIR "${CMAKE_CURRENT_LIST_DIR}")
+
+set(DARK_COMMON_SOURCES
+    "${DARK_COMMON_DIR}/src/dark/dsp/Tuner.cpp")
+
+set(DARK_COMMON_TESTS
+    "${DARK_COMMON_DIR}/tests/TunerTests.cpp")
+
+function(dark_common_add_to target)
+    target_sources(${target} PRIVATE ${DARK_COMMON_SOURCES})
+    target_include_directories(${target} PRIVATE "${DARK_COMMON_DIR}/src")
+endfunction()
