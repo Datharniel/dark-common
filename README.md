@@ -12,9 +12,10 @@ Code shared by Datharniel's audio apps, so a fix in one is a fix in all:
 
 | File | What it is |
 | --- | --- |
-| `src/dark/dsp/Tuner.h`, `.cpp` | The tuner: `TunerInput` (audio thread: filter, decimate to about 24 kHz, a lock-free ring), `PitchDetector` (YIN, 30 Hz to 1.5 kHz), `TunerReading` (note and cents against A4), `TunerReader` (what a screen shows: the median of the last five readings, held half a second as the string fades). |
+| `src/dark/dsp/Tuner.h`, `.cpp` | The tuner: `TunerInput` (audio thread: filter, decimate to about 24 kHz, a lock-free ring), `PitchDetector` (YIN, 30 Hz to 1.5 kHz; low notes measured again over four periods), `TunerReading` (note and cents against A4), `TunerReader` (what a screen shows: steady, never a wrong note: mains hum isn't a note, a string fading into the hum or noise lets go, a peg turned while it rings is followed into the next note). |
 | `src/dark/dsp/Biquad.h` | RBJ filters in double precision (shelves, peak, high/low-pass), updatable on the audio thread. |
 | `tests/` | Their tests, in Catch2. Each app runs them in its own test program. |
+| `tools/tuner-bench.cpp` | Measures the tuner's needle on guitar-like plucks (hum, quiet notes, stretched strings...): run it before and after changing the tuner. How to build it is at its top. |
 
 Everything is in `namespace dark` and included as `#include "dark/dsp/Tuner.h"`. It needs `juce_core` (each app has JUCE).
 

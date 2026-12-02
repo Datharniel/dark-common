@@ -245,3 +245,153 @@ TEST_CASE("TunerReader: steady on a note, holds it half a second after the strin
     }
     REQUIRE_FALSE(reader.hasReading());
 }
+
+//==============================================================================
+// The needle in real life: mains hum, a string fading into it, a peg turned while the string rings.
+
+namespace
+{
+/** A pluck at `start` seconds (decaying harmonics, slightly stretched), mains hum and a little noise throughout. */
+std::vector<float> scene(double seconds, double fs, double f, double start, double level, double hum, double humHz,
+                         double glideCents = 0.0, double decay = 1.0, unsigned seed = 5)
+{
+    std::mt19937 rng(seed);
+    std::normal_distribution<double> noise(0.0, 1.0);
+    std::vector<float> x((size_t) (seconds * fs));
+    const double amps[] = { 0.6, 1.0, 0.7, 0.5, 0.35, 0.25 };
+    std::vector<double> phase(7, 0.0);
+
+    for (size_t i = 0; i < x.size(); ++i)
+    {
+        const double t = (double) i / fs, u = t - start;
+        double s = 0.0;
+
+        if (u >= 0.0 && level > 0.0)
+        {
+            // A peg turned while the string rings: the pitch glides by `glideCents` over the note's length.
+            const double now = f * std::pow(2.0, (glideCents * std::min(1.0, u / (seconds - start)) - glideCents) / 1200.0);
+
+            for (int h = 1; h <= 6; ++h)
+            {
+                phase[(size_t) h] += 2.0 * std::numbers::pi * now * h * std::sqrt(1.0 + 1.0e-4 * h * h) / fs;
+                s += amps[h - 1] * std::exp(-u * decay * (1.0 + 0.6 * h)) * std::sin(phase[(size_t) h] + h);
+            }
+        }
+
+        x[i] = (float) (level * s + hum * (std::sin(2.0 * std::numbers::pi * humHz * t) + 0.3 * std::sin(2.0 * std::numbers::pi * 3.0 * humHz * t))
+                        + 0.0005 * noise(rng));
+    }
+
+    return x;
+}
+
+/** Runs a reader over `x` at 30 updates a second; calls `each(time, reader)` after every update. */
+template <typename Each>
+void play(const std::vector<float>& x, double fs, dark::TunerReader& reader, dark::TunerInput& input, Each&& each)
+{
+    const int hop = (int) (fs / 30.0);
+
+    for (int at = 0; at + hop <= (int) x.size(); at += hop)
+    {
+        input.push(x.data() + at, hop);
+        reader.update(input, 440.0f);
+        each((at + hop) / fs, reader);
+    }
+}
+} // namespace
+
+TEST_CASE("TunerReader: mains hum with nothing played isn't a note", "[dark][tuner]")
+{
+    const double humHz = GENERATE(50.0, 60.0);
+    dark::TunerInput input;
+    input.prepare(48000.0);
+    dark::TunerReader reader;
+    int shown = 0;
+    play(scene(2.0, 48000.0, 110.0, 0.0, 0.0, 0.01, humHz), 48000.0, reader, input,
+         [&](double, const dark::TunerReader& r) { shown += r.hasReading() ? 1 : 0; });
+    REQUIRE(shown == 0);
+}
+
+TEST_CASE("TunerReader: in mains hum, a string reads right as it fades, then lets go (never a wrong note)", "[dark][tuner]")
+{
+    const double humHz = GENERATE(50.0, 60.0);
+    const double frequency = GENERATE(30.87, 41.2, 61.74, 82.41, 110.0, 196.0, 329.63);
+    INFO("hum " << humHz << " Hz, frequency " << frequency);
+
+    dark::TunerInput input;
+    input.prepare(48000.0);
+    dark::TunerReader reader;
+    int shown = 0;
+    play(scene(3.0, 48000.0, frequency, 0.5, 0.3, 0.01, humHz), 48000.0, reader, input, [&](double, const dark::TunerReader& r) {
+        if (! r.hasReading())
+            return;
+
+        ++shown;
+        REQUIRE(r.getReading().midiNote == noteOf(frequency));
+        REQUIRE(std::abs(r.getReading().cents) < 4.0f);
+    });
+    REQUIRE(shown > 15); // half a second and more
+}
+
+TEST_CASE("TunerReader: a peg turned while the string rings, into the next note: the needle follows it all the way", "[dark][tuner]")
+{
+    // E2 from 60 cents flat (D#2 +40) up to in tune, over 2.5 s of a long-ringing string.
+    dark::TunerInput input;
+    input.prepare(48000.0);
+    dark::TunerReader reader;
+    double lastShown = 0.0, longestGap = 0.0;
+    float lastCents = 0.0f;
+    int lastNote = 0;
+
+    play(scene(3.0, 48000.0, 82.41, 0.5, 0.3, 0.003, 50.0, 60.0, 0.25), 48000.0, reader, input, [&](double t, const dark::TunerReader& r) {
+        if (t < 0.7)
+            return;
+
+        if (r.hasReading())
+        {
+            if (lastShown > 0.0)
+                longestGap = std::max(longestGap, t - lastShown);
+
+            lastShown = t;
+            lastCents = r.getReading().cents;
+            lastNote = r.getReading().midiNote;
+        }
+    });
+
+    REQUIRE(longestGap < 0.1); // never lost on the way
+    REQUIRE(lastShown > 2.9);
+    REQUIRE(lastNote == noteOf(82.41)); // E2, crossed over from D#2
+    REQUIRE(std::abs(lastCents) < 3.0f);
+}
+
+TEST_CASE("TunerReader: another string plucked while the last still shows: straight to it; the attack is never shown an octave off", "[dark][tuner]")
+{
+    // E2, then A2 plucked a second later (louder than the fading E2).
+    auto x = scene(3.0, 48000.0, 82.41, 0.5, 0.3, 0.003, 50.0);
+    const auto a = scene(3.0, 48000.0, 110.0, 1.5, 0.3, 0.0, 50.0, 0.0, 1.0, 9);
+    for (size_t i = 0; i < x.size(); ++i)
+        x[i] += a[i];
+
+    dark::TunerInput input;
+    input.prepare(48000.0);
+    dark::TunerReader reader;
+    double firstA = -1.0;
+
+    play(x, 48000.0, reader, input, [&](double t, const dark::TunerReader& r) {
+        if (! r.hasReading())
+            return;
+
+        const auto note = r.getReading().midiNote;
+        INFO("at " << t << " s: note " << note);
+        REQUIRE((note == noteOf(82.41) || note == noteOf(110.0))); // never an octave or anything else
+
+        if (t < 1.5)
+            REQUIRE(note == noteOf(82.41));
+
+        if (note == noteOf(110.0) && firstA < 0.0)
+            firstA = t;
+    });
+
+    REQUIRE(firstA > 1.5);
+    REQUIRE(firstA < 1.75); // within about a quarter of a second of the pluck
+}
