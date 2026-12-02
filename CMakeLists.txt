@@ -1,0 +1,47 @@
+# dark-common on its own: builds and runs its tests (the apps use dark-common.cmake instead).
+#
+#     cmake -B build -DCMAKE_BUILD_TYPE=Release        # fetches JUCE and Catch2 (the apps' pinned versions)
+#     cmake --build build -j8 && ./build/DarkCommonTests
+#
+# Already have them? -DDARK_JUCE_DIR=/path/to/JUCE -DDARK_CATCH2_DIR=/path/to/Catch2 skips the download.
+
+cmake_minimum_required(VERSION 3.25)
+project(DarkCommon VERSION 0.2.0 LANGUAGES C CXX)
+
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
+set(DARK_JUCE_DIR "" CACHE PATH "A JUCE checkout (empty: fetch it)")
+set(DARK_CATCH2_DIR "" CACHE PATH "A Catch2 checkout (empty: fetch it)")
+
+include(FetchContent)
+
+if(DARK_JUCE_DIR)
+    add_subdirectory("${DARK_JUCE_DIR}" juce EXCLUDE_FROM_ALL)
+else()
+    FetchContent_Declare(juce GIT_REPOSITORY https://github.com/juce-framework/JUCE.git
+                              GIT_TAG ea77444750de45e036e0279bb0291144bf8e3688 GIT_SHALLOW FALSE)
+    FetchContent_MakeAvailable(juce)
+endif()
+
+if(DARK_CATCH2_DIR)
+    add_subdirectory("${DARK_CATCH2_DIR}" catch2 EXCLUDE_FROM_ALL)
+else()
+    FetchContent_Declare(Catch2 GIT_REPOSITORY https://github.com/catchorg/Catch2.git GIT_TAG v3.7.1 GIT_SHALLOW TRUE)
+    FetchContent_MakeAvailable(Catch2)
+endif()
+
+include(dark-common.cmake)
+
+juce_add_console_app(DarkCommonTests PRODUCT_NAME "DarkCommonTests")
+dark_common_add_to(DarkCommonTests)
+target_sources(DarkCommonTests PRIVATE ${DARK_COMMON_TESTS})
+target_compile_definitions(DarkCommonTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_STANDALONE_APPLICATION=1)
+target_link_libraries(DarkCommonTests PRIVATE juce::juce_core juce::juce_audio_basics juce::juce_dsp Catch2::Catch2WithMain
+                      juce::juce_recommended_config_flags)
+
+enable_testing()
+add_test(NAME DarkCommonTests COMMAND DarkCommonTests)
+
+# The test program where CI and the README expect it.
+set_target_properties(DarkCommonTests PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")

@@ -6,17 +6,22 @@
 #     dark_common_add_to(MyTarget)                         # the shared sources, and #include "dark/..."
 #     target_sources(MyTests PRIVATE ${DARK_COMMON_TESTS}) # its tests, in the app's own Catch2 test program
 #
-# The target must already have juce_core and juce_dsp (every app has JUCE); the tests need Catch2 v3.
+# The target must already have juce_core, juce_audio_basics and juce_dsp (every app has JUCE); the tests need Catch2 v3.
 
 set(DARK_COMMON_DIR "${CMAKE_CURRENT_LIST_DIR}")
 
 set(DARK_COMMON_SOURCES
     "${DARK_COMMON_DIR}/src/dark/dsp/PitchDetector.cpp"
-    "${DARK_COMMON_DIR}/src/dark/dsp/Tuner.cpp")
+    "${DARK_COMMON_DIR}/src/dark/dsp/Tuner.cpp"
+    "${DARK_COMMON_DIR}/src/dark/midi/MidiEvent.cpp"
+    "${DARK_COMMON_DIR}/src/dark/midi/Footswitch.cpp")
 
 set(DARK_COMMON_TESTS
     "${DARK_COMMON_DIR}/tests/PitchDetectorTests.cpp"
-    "${DARK_COMMON_DIR}/tests/TunerTests.cpp")
+    "${DARK_COMMON_DIR}/tests/TunerTests.cpp"
+    "${DARK_COMMON_DIR}/tests/MidiTests.cpp"
+    "${DARK_COMMON_DIR}/tests/SafeAudioTests.cpp"
+    "${DARK_COMMON_DIR}/tests/UtilTests.cpp")
 
 function(dark_common_add_to target)
     target_sources(${target} PRIVATE ${DARK_COMMON_SOURCES})
