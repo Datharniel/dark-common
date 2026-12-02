@@ -4,9 +4,9 @@ Code shared by Datharniel's audio apps, so a fix in one is a fix in all:
 
 | App | Repository | Uses |
 | --- | --- | --- |
-| Dark Prowler | `guitar-gear` | the tuner (and its pitch detector), Biquad |
-| Dark Pride | `dark-pride` | the tuner (and its pitch detector) |
-| Dark Growl | `dark-growl` | the pitch detector (auto-tune) |
+| Dark Prowler | `guitar-gear` | the tuner, Biquad, MIDI footswitches (MidiEvent, MidiSource, switch modes, expression pedal), OutputGuard, TapTempo, SpscQueue |
+| Dark Pride | `dark-pride` | the tuner, MIDI footswitches, TapTempo, SpscQueue, isFinite; the web interface's hardware (`ui/`) |
+| Dark Growl | `dark-growl` | the pitch detector (auto-tune), sanitise; the web interface's hardware (`ui/`) |
 
 ## What's here
 
@@ -15,11 +15,26 @@ Code shared by Datharniel's audio apps, so a fix in one is a fix in all:
 | `src/dark/dsp/PitchDetector.h`, `.cpp` | The pitch of one voice or string: YIN by FFT, a refinement in double precision, an octave check (a fundamental weaker than its 2nd harmonic isn't taken an octave up). Real-time safe. Settings for the tuner (30 Hz to 1.5 kHz; low notes measured again over four periods) and for a singing voice (the auto-tune: 20 ms windows, lenient on a voice's shallower dips). |
 | `src/dark/dsp/Tuner.h`, `.cpp` | The tuner: `TunerInput` (audio thread: filter, decimate to about 24 kHz, a lock-free ring), `TunerReading` (note and cents against A4), `TunerReader` (what a screen shows: steady, never a wrong note: mains hum isn't a note, a string fading into the hum or noise lets go, a peg turned while it rings is followed into the next note). |
 | `src/dark/dsp/Biquad.h` | RBJ filters in double precision (shelves, peak, high/low-pass), updatable on the audio thread. |
-| `tests/` | Their tests, in Catch2. Each app runs them in its own test program. |
+| `src/dark/midi/MidiEvent.h`, `.cpp` | One MIDI message as plain data (from a `juce::MidiMessage` or raw bytes), as a footswitch reads it (press, release), and as a MIDI monitor shows it. |
+| `src/dark/midi/Footswitch.h`, `.cpp` | MIDI control: `MidiSource` (which PC, CC or note, on which channel: match, learn, save as JSON), the four switch modes (*Every message*, *Above 0 = on*, *Toggle on every message*, *Toggle on press*) and what each does to a one-shot or an on/off target, the mode a newly learned button gets, the expression pedal's calibrated position, and the filter for controllers that send each press twice. |
+| `src/dark/dsp/SafeAudio.h` | `isFinite` (safe under fast-math), `sanitise` (NaN and infinity become silence) and `OutputGuard` (the last protection before the output: a bad block is silenced, every sample is clamped just under 0 dBFS). |
+| `src/dark/util/TapTempo.h` | Taps to BPM (the last four intervals; each app sets its range and the pause that starts again). |
+| `src/dark/util/SpscQueue.h` | A lock-free queue between two threads (audio and message), fixed size, never allocates. |
+| `ui/` | The web interface shared by Dark Growl and Dark Pride (React + TypeScript): `hardware.css` (the case, brushed plates and screws, keycaps, LEDs, 3D knobs, LED meters, switches, dropdowns), its textures and font in `assets/`, `Knob.tsx` (the knob's drawing and feel), `Meter.tsx`, `Segmented.tsx` and `bridge.ts` (talking to JUCE). Each app sets its colours in `:root` and imports these as `@dark/ui/...` (see below). |
+| `tests/` | Their tests, in Catch2. Each app runs them in its own test program, and `CMakeLists.txt` runs them on their own. |
 | `tools/voice-bench.cpp` | Measures the pitch detector with the voice's settings on synthetic singing (vowels, vibrato) and unvoiced sounds, with the time per call. |
 | `tools/tuner-bench.cpp` | Measures the tuner's needle on guitar-like plucks (hum, quiet notes, stretched strings...): run it before and after changing the tuner. How to build it is at its top. |
 
-Everything is in `namespace dark` and included as `#include "dark/dsp/Tuner.h"`. It needs `juce_core` and `juce_dsp` (each app has JUCE).
+Everything is in `namespace dark` and included as `#include "dark/dsp/Tuner.h"`. It needs `juce_core`, `juce_audio_basics` and `juce_dsp` (each app has JUCE).
+
+## Running the tests on their own
+
+```bash
+cmake -B build -DCMAKE_BUILD_TYPE=Release   # fetches JUCE and Catch2 (the apps' versions)
+cmake --build build -j8 && ./build/DarkCommonTests
+```
+
+With JUCE and Catch2 already on disk: add `-DDARK_JUCE_DIR=... -DDARK_CATCH2_DIR=...`.
 
 ## In an app
 
@@ -35,6 +50,16 @@ In the app's `CMakeLists.txt`:
 include(libs/dark-common/dark-common.cmake)
 dark_common_add_to(MyApp)                              # the shared sources and the include path
 target_sources(MyAppTests PRIVATE ${DARK_COMMON_TESTS}) # the shared tests, with the app's own
+```
+
+In the app's web interface (`ui/`), `vite.config.ts` points `@dark/ui` at `../libs/dark-common/ui` (and dedupes React, so the shared files use the app's copy), and `tsconfig.json` has the same path. Then:
+
+```ts
+import { ValueKnob } from "@dark/ui/Knob";
+```
+
+```css
+@import "@dark/ui/hardware.css"; /* first, then the app's :root colours and layout */
 ```
 
 ## Fixing something here
