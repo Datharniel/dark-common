@@ -36,6 +36,10 @@ cmake --build build -j8 && ./build/DarkCommonTests
 
 With JUCE and Catch2 already on disk: add `-DDARK_JUCE_DIR=... -DDARK_CATCH2_DIR=...`.
 
+On GitHub they run on every push and pull request (`.github/workflows/tests.yml`).
+
+`tools/ui-smoke.mjs` is the apps' UI smoke test: it opens a built `ui/dist/index.html` in Chromium and checks it draws, with no errors (their CI runs it after the UI build).
+
 ## In an app
 
 Added as a git submodule:
