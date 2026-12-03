@@ -188,8 +188,11 @@ PitchDetector::Result PitchDetector::detect(const float* newest, int count) noex
     // average out over the longer look, and the needle steadies.
     if (settings.longLook)
     {
+        // refine() may move the dip up to two lags past `best` and then reads one lag further: best + 3 past the
+        // window's last sample, so the stretch is lowWindow + best + 4 long.
         const int lowWindow = std::min(longWindow, (int) std::lround(4.0 * refinedLag));
-        const float* y = newest + (total - (lowWindow + best + 2));
+        const int reach = lowWindow + best + 4;
+        const float* y = newest + (total - reach);
 
         const auto quarterEnergy = [y, lowWindow](int quarter) {
             double sum = 0.0;
@@ -198,7 +201,7 @@ PitchDetector::Result PitchDetector::detect(const float* newest, int count) noex
             return sum;
         };
 
-        if (lowWindow > windowSize && best > 1 && lowWindow + best + 2 <= total && quarterEnergy(0) >= 0.25 * quarterEnergy(3))
+        if (lowWindow > windowSize && best > 1 && reach <= total && quarterEnergy(0) >= 0.25 * quarterEnergy(3))
             refinedLag = refine(y, lowWindow);
     }
 
