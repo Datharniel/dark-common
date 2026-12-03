@@ -1,4 +1,5 @@
 #include "dark/util/SpscQueue.h"
+#include "dark/util/SupportFolder.h"
 #include "dark/util/TapTempo.h"
 
 #include <catch2/catch_approx.hpp>
@@ -75,4 +76,18 @@ TEST_CASE("SpscQueue keeps order, says when it is full, and works across threads
 
     producer.join();
     REQUIRE(inOrder);
+}
+
+//==============================================================================
+
+TEST_CASE("supportFolder: the app's folder in the user's application data", "[util]")
+{
+    const auto folder = dark::supportFolder("DarkPride");
+    CHECK(folder.getFileName() == "DarkPride");
+
+#if JUCE_MAC
+    CHECK(folder.getParentDirectory().getFileName() == "Application Support");
+#else
+    CHECK(folder.getParentDirectory() == juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory));
+#endif
 }

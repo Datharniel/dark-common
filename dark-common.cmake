@@ -14,7 +14,8 @@ set(DARK_COMMON_SOURCES
     "${DARK_COMMON_DIR}/src/dark/dsp/PitchDetector.cpp"
     "${DARK_COMMON_DIR}/src/dark/dsp/Tuner.cpp"
     "${DARK_COMMON_DIR}/src/dark/midi/MidiEvent.cpp"
-    "${DARK_COMMON_DIR}/src/dark/midi/Footswitch.cpp")
+    "${DARK_COMMON_DIR}/src/dark/midi/Footswitch.cpp"
+    "${DARK_COMMON_DIR}/src/dark/midi/ProwlerFootswitches.cpp")
 
 set(DARK_COMMON_TESTS
     "${DARK_COMMON_DIR}/tests/PitchDetectorTests.cpp"

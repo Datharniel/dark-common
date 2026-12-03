@@ -1,5 +1,6 @@
 #include "dark/midi/Footswitch.h"
 #include "dark/midi/MidiEvent.h"
+#include "dark/midi/ProwlerFootswitches.h"
 
 #include <catch2/catch_approx.hpp>
 #include <catch2/catch_test_macros.hpp>
@@ -192,4 +193,76 @@ TEST_CASE("DuplicateFilter: the same message again within the window is a repeat
     CHECK_FALSE(filter.isDuplicate(bytes(0xb0, 20, 0), 60.0, 100.0)); // another value
     CHECK_FALSE(filter.isDuplicate(bytes(0xb1, 20, 127), 60.0, 100.0)); // another channel
     CHECK_FALSE(filter.isDuplicate(press, 250.0, 100.0));            // long after
+}
+
+//==============================================================================
+
+TEST_CASE("Dark Prowler's shared footswitches: target names and reading Settings.json", "[midi]")
+{
+    using namespace dark::prowler;
+
+    SECTION("Every target's name reads back as itself; other targets are not shared")
+    {
+        for (auto t : { Target::tapTempo, Target::looperRecord, Target::looperStop, Target::looperUndo, Target::looperClear,
+                        Target::drumsStartStop, Target::drumsFill })
+            CHECK(targetFromId(targetId(t)) == t);
+
+        CHECK_FALSE(targetFromId("scene").has_value());
+        CHECK_FALSE(targetFromId("parameter").has_value());
+        CHECK_FALSE(targetFromId("").has_value());
+    }
+
+    SECTION("The names Dark Prowler's released Settings.json files hold")
+    {
+        // Saved files depend on these: never change them.
+        CHECK(juce::String(targetId(Target::tapTempo)) == "tapTempo");
+        CHECK(juce::String(targetId(Target::looperRecord)) == "looperRecord");
+        CHECK(juce::String(targetId(Target::looperStop)) == "looperStop");
+        CHECK(juce::String(targetId(Target::looperUndo)) == "looperUndo");
+        CHECK(juce::String(targetId(Target::looperClear)) == "looperClear");
+        CHECK(juce::String(targetId(Target::drumsStartStop)) == "drumsStartStop");
+        CHECK(juce::String(targetId(Target::drumsFill)) == "drumsFill");
+    }
+
+    SECTION("readFootswitches keeps the shared ones, with source, mode and invert")
+    {
+        const auto json = juce::JSON::parse(R"({
+            "midi": { "programChangeSelectsPresets": false, "mappings": [
+                { "type": "cc", "channel": 0, "number": 85, "target": "looperRecord", "index": 0, "mode": "togglePress" },
+                { "type": "pc", "channel": 0, "number": 2, "target": "scene", "index": 2, "mode": "any" },
+                { "type": "note", "channel": 3, "number": 60, "target": "tapTempo", "mode": "onOff", "invert": true },
+                { "type": "cc", "channel": 0, "number": 11, "target": "parameter", "parameter": "amp_gain" },
+                { "channel": 0, "number": 7, "target": "looperClear" }
+            ] } })");
+
+        const auto found = readFootswitches(json);
+        REQUIRE(found.size() == 3);
+
+        CHECK(found[0].target == Target::looperRecord);
+        CHECK(found[0].source.type == MidiSource::Type::controlChange);
+        CHECK(found[0].source.number == 85);
+        CHECK(found[0].mode == SwitchMode::togglePress);
+
+        CHECK(found[1].target == Target::tapTempo);
+        CHECK(found[1].source.type == MidiSource::Type::note);
+        CHECK(found[1].source.channel == 3);
+        CHECK(found[1].mode == SwitchMode::onOff);
+        CHECK(found[1].invert);
+
+        CHECK(found[2].target == Target::looperClear); // no type or mode: Dark Prowler's defaults
+        CHECK(found[2].source.type == MidiSource::Type::programChange);
+        CHECK(found[2].mode == SwitchMode::anyMessage);
+    }
+
+    SECTION("Nothing to read")
+    {
+        CHECK(readFootswitches({}).empty());
+        CHECK(readFootswitches(juce::JSON::parse(R"({ "midi": {} })")).empty());
+    }
+
+    SECTION("The file is Settings.json in Dark Prowler's support folder")
+    {
+        CHECK(settingsFile().getFileName() == "Settings.json");
+        CHECK(settingsFile().getParentDirectory().getFileName() == "DarkProwler");
+    }
 }
