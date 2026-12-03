@@ -31,11 +31,20 @@ else()
     FetchContent_MakeAvailable(Catch2)
 endif()
 
+# Signalsmith Stretch and Linear, at Dark Prowler's pinned commits (the pedals' Savanna reverb uses Stretch).
+FetchContent_Declare(signalsmith-linear GIT_REPOSITORY https://github.com/Signalsmith-Audio/linear.git
+                                        GIT_TAG 7bb1c8f36794d6980080ce817c91f8da8fe56a66)   # 0.6.6
+FetchContent_MakeAvailable(signalsmith-linear)
+FetchContent_Declare(signalsmith-stretch GIT_REPOSITORY https://github.com/Signalsmith-Audio/signalsmith-stretch.git
+                                         GIT_TAG 88061fd4eda56a2353c5d65c74aa3f4ccf76f9da)  # 1.4.0 + Linear 0.6.6
+FetchContent_MakeAvailable(signalsmith-stretch)
+
 include(dark-common.cmake)
 
 juce_add_console_app(DarkCommonTests PRODUCT_NAME "DarkCommonTests")
 dark_common_add_to(DarkCommonTests)
-target_sources(DarkCommonTests PRIVATE ${DARK_COMMON_TESTS})
+dark_common_add_pedals_to(DarkCommonTests)
+target_sources(DarkCommonTests PRIVATE ${DARK_COMMON_TESTS} ${DARK_COMMON_PEDAL_TESTS})
 target_compile_definitions(DarkCommonTests PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 JUCE_STANDALONE_APPLICATION=1)
 target_link_libraries(DarkCommonTests PRIVATE juce::juce_core juce::juce_audio_basics juce::juce_dsp Catch2::Catch2WithMain
                       juce::juce_recommended_config_flags)

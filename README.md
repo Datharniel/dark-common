@@ -4,7 +4,7 @@ Code shared by Datharniel's audio apps, so a fix in one is a fix in all:
 
 | App | Repository | Uses |
 | --- | --- | --- |
-| Dark Prowler | `guitar-gear` | the tuner, Biquad, MIDI footswitches (MidiEvent, MidiSource, switch modes, expression pedal), its shared footswitch names (`dark::prowler`), OutputGuard, TapTempo, SpscQueue, supportFolder |
+| Dark Prowler | `guitar-gear` | its pedals (`dark/pedals`, all but Copycat and Alley), the tuner, Biquad, MIDI footswitches (MidiEvent, MidiSource, switch modes, expression pedal), its shared footswitch names (`dark::prowler`), OutputGuard, TapTempo, SpscQueue, supportFolder |
 | Dark Pride | `dark-pride` | the tuner, MIDI footswitches, Dark Prowler's footswitches (`dark::prowler`), TapTempo, SpscQueue, isFinite; the web interface's hardware (`ui/`) |
 | Dark Growl | `dark-growl` | the pitch detector (auto-tune), sanitise, supportFolder; the web interface's hardware (`ui/`) |
 
@@ -22,6 +22,8 @@ Code shared by Datharniel's audio apps, so a fix in one is a fix in all:
 | `src/dark/util/SupportFolder.h` | `supportFolder("DarkPride")`: an app's folder for presets and settings (`~/Library/Application Support/<name>`, `%APPDATA%\<name>` on Windows). |
 | `src/dark/util/TapTempo.h` | Taps to BPM (the last four intervals; each app sets its range and the pause that starts again). |
 | `src/dark/util/SpscQueue.h` | A lock-free queue between two threads (audio and message), fixed size, never allocates. |
+| `src/dark/pedals/` (optional, see below) | Dark Prowler's pedals, for every app: `Pedal.h` (the interface: prepare, parameters in a fixed order, process in place on one or two channels, latency, tail, trails, the looper's calls), `PedalDsp.h` and `ReverbBlocks.h` (smoothing, TPT filters, cubic delay lines, LFO, 4x oversampling, trails, the reverb tanks), the 25 pedals (`Pedals.h`: compressor, boost, overdrive, distortion, fuzz, wah, gate, chorus, phaser, flanger, tremolo, vibrato, digital, tape and analog delays, reverb, graphic EQ, volume, octaver, pitch shifter, looper, transparent drive, envelope and opto filters, attack-decay) and `PedalCatalog.h` (each pedal's key, names, switch, controls with Dark Prowler's IDs, and its factory). Every pedal works in mono or stereo. An app builds its own catalog from these and adds its own pedals; Dark Prowler's Copycat (NAM) and Alley (IR) stay in Dark Prowler until the amp engine moves here. |
+| `src/dark/dsp/SmallBlocks.h`, `NoiseGate.h` | Small blocks the pedals use (DC blocker, `sameFloat`...) and Dark Prowler's fast noise gate (detects on any signal, hysteresis, a hold for low notes). |
 | `ui/` | The web interface shared by Dark Growl and Dark Pride (React + TypeScript): `hardware.css` (the case, brushed plates and screws, keycaps, LEDs, 3D knobs, LED meters, switches, dropdowns), its textures and font in `assets/`, `Knob.tsx` (the knob's drawing and feel), `Meter.tsx`, `Segmented.tsx` and `bridge.ts` (talking to JUCE). Each app sets its colours in `:root` and imports these as `@dark/ui/...` (see below). |
 | `tests/` | Their tests, in Catch2. Each app runs them in its own test program, and `CMakeLists.txt` runs them on their own. |
 | `tools/voice-bench.cpp` | Measures the pitch detector with the voice's settings on synthetic singing (vowels, vibrato) and unvoiced sounds, with the time per call. |
@@ -57,6 +59,15 @@ include(libs/dark-common/dark-common.cmake)
 dark_common_add_to(MyApp)                              # the shared sources and the include path
 target_sources(MyAppTests PRIVATE ${DARK_COMMON_TESTS}) # the shared tests, with the app's own
 ```
+
+The pedals are optional, because they need [Signalsmith Stretch](https://github.com/Signalsmith-Audio/signalsmith-stretch) (MIT; the Savanna reverb's Shimmer). Add Stretch and its Linear library as pinned submodules (Dark Prowler's commits: Stretch `88061fd`, Linear `7bb1c8f`), `add_subdirectory` them (Linear first), then:
+
+```cmake
+dark_common_add_pedals_to(MyApp)                              # the pedals' sources; links signalsmith-stretch
+target_sources(MyAppTests PRIVATE ${DARK_COMMON_PEDAL_TESTS}) # their tests
+```
+
+A change to a pedal changes the sound in every app that uses it, and Dark Prowler's saved projects: keep the parameter IDs, their order and their ranges, and check the sound before and after (Dark Prowler's `dsg_render`).
 
 In the app's web interface (`ui/`), `vite.config.ts` points `@dark/ui` at `../libs/dark-common/ui` (and dedupes React, so the shared files use the app's copy), and `tsconfig.json` has the same path. `bridge.ts` imports JUCE's own page library, `@juce-framework/webview` (JUCE 9: `libs/JUCE/modules/juce_gui_extra/native/typescript/webview-interop`, a `file:` dependency of the app's `ui/package.json`); the app's `vite.config.ts` dedupes it and its `tsconfig.json` maps it to `./node_modules/@juce-framework/webview`, so the shared file uses the app's copy. Then:
 
