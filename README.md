@@ -4,9 +4,9 @@ Code shared by Datharniel's audio apps, so a fix in one is a fix in all:
 
 | App | Repository | Uses |
 | --- | --- | --- |
-| Dark Prowler | `guitar-gear` | the tuner, Biquad, MIDI footswitches (MidiEvent, MidiSource, switch modes, expression pedal), OutputGuard, TapTempo, SpscQueue |
-| Dark Pride | `dark-pride` | the tuner, MIDI footswitches, TapTempo, SpscQueue, isFinite; the web interface's hardware (`ui/`) |
-| Dark Growl | `dark-growl` | the pitch detector (auto-tune), sanitise; the web interface's hardware (`ui/`) |
+| Dark Prowler | `guitar-gear` | the tuner, Biquad, MIDI footswitches (MidiEvent, MidiSource, switch modes, expression pedal), its shared footswitch names (`dark::prowler`), OutputGuard, TapTempo, SpscQueue, supportFolder |
+| Dark Pride | `dark-pride` | the tuner, MIDI footswitches, Dark Prowler's footswitches (`dark::prowler`), TapTempo, SpscQueue, isFinite; the web interface's hardware (`ui/`) |
+| Dark Growl | `dark-growl` | the pitch detector (auto-tune), sanitise, supportFolder; the web interface's hardware (`ui/`) |
 
 ## What's here
 
@@ -17,7 +17,9 @@ Code shared by Datharniel's audio apps, so a fix in one is a fix in all:
 | `src/dark/dsp/Biquad.h` | RBJ filters in double precision (shelves, peak, high/low-pass), updatable on the audio thread. |
 | `src/dark/midi/MidiEvent.h`, `.cpp` | One MIDI message as plain data (from a `juce::MidiMessage` or raw bytes), as a footswitch reads it (press, release), and as a MIDI monitor shows it. |
 | `src/dark/midi/Footswitch.h`, `.cpp` | MIDI control: `MidiSource` (which PC, CC or note, on which channel: match, learn, save as JSON), the four switch modes (*Every message*, *Above 0 = on*, *Toggle on every message*, *Toggle on press*) and what each does to a one-shot or an on/off target, the mode a newly learned button gets, the expression pedal's calibrated position, and the filter for controllers that send each press twice. |
+| `src/dark/midi/ProwlerFootswitches.h`, `.cpp` | `dark::prowler`: Dark Prowler's footswitches that other apps take over (Tap, the looper's four, the drums' two). Dark Prowler writes their target names from here into its Settings.json, and Dark Pride reads them back with `readFootswitches`, so neither can rename one alone. |
 | `src/dark/dsp/SafeAudio.h` | `isFinite` (safe under fast-math), `sanitise` (NaN and infinity become silence) and `OutputGuard` (the last protection before the output: a bad block is silenced, every sample is clamped just under 0 dBFS). |
+| `src/dark/util/SupportFolder.h` | `supportFolder("DarkPride")`: an app's folder for presets and settings (`~/Library/Application Support/<name>`, `%APPDATA%\<name>` on Windows). |
 | `src/dark/util/TapTempo.h` | Taps to BPM (the last four intervals; each app sets its range and the pause that starts again). |
 | `src/dark/util/SpscQueue.h` | A lock-free queue between two threads (audio and message), fixed size, never allocates. |
 | `ui/` | The web interface shared by Dark Growl and Dark Pride (React + TypeScript): `hardware.css` (the case, brushed plates and screws, keycaps, LEDs, 3D knobs, LED meters, switches, dropdowns), its textures and font in `assets/`, `Knob.tsx` (the knob's drawing and feel), `Meter.tsx`, `Segmented.tsx` and `bridge.ts` (talking to JUCE). Each app sets its colours in `:root` and imports these as `@dark/ui/...` (see below). |
