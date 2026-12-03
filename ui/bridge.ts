@@ -26,7 +26,7 @@ export async function connectJuce(): Promise<NativeLink | null> {
 
   if (!injected) return null;
 
-  const juce = await import("juce-framework-frontend");
+  const juce = await import("@juce-framework/webview");
   const fns = new Map<string, (...args: unknown[]) => Promise<unknown>>();
 
   return {
