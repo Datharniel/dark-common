@@ -270,6 +270,40 @@ const PedalInfo sharedPedals[] {
     { "optoFilter", "Opto Filter", "Meow", "meow_on", optoFilter, pedals::makeOptoFilter },
     { "attackDecay", "Attack Decay", "Stalk", "stalk_on", attackDecay, pedals::makeAttackDecay },
 };
+
+// Keyboard pedals (Keys.cpp), made for Dark Purr.
+constexpr Spec rotary[] {
+    toggle("rot_fast", "Fast", false),
+    knob("rot_drive", "Drive", 2.0f),
+    percent("rot_balance", "Balance", 50.0f),
+    knob("rot_spread", "Spread", 7.0f),
+    knob("rot_ramp", "Ramp", 5.0f),
+    decibels("rot_level", "Level", -24.0f, 12.0f, 0.0f),
+};
+
+constexpr Spec keysEq[] {
+    skewed("keq_lowcut", "Low Cut", Unit::hertz, 20.0f, 400.0f, 20.0f, 80.0f, 1.0f),
+    decibels("keq_bass", "Bass", -12.0f, 12.0f, 0.0f),
+    decibels("keq_mid", "Mid", -12.0f, 12.0f, 0.0f),
+    skewed("keq_midfreq", "Mid Freq", Unit::hertz, 200.0f, 5000.0f, 800.0f, 1000.0f, 1.0f),
+    decibels("keq_treble", "Treble", -12.0f, 12.0f, 0.0f),
+    decibels("keq_level", "Level", -12.0f, 12.0f, 0.0f),
+};
+
+constexpr const char* panWaves[] { "Sine", "Triangle", "Square" };
+
+constexpr Spec autoPan[] {
+    skewed("pan_rate", "Rate", Unit::hertz, 0.05f, 10.0f, 0.5f, 1.0f, 0.01f),
+    choice("pan_sync", "Sync", syncChoices, 0),
+    percent("pan_depth", "Depth", 70.0f),
+    choice("pan_wave", "Wave", panWaves, 0),
+};
+
+const PedalInfo keyboardPedals[] {
+    { "rotary", "Rotary", "Zoomies", "rot_on", rotary, pedals::makeRotary },
+    { "keysEq", "Keys EQ", "Lynx", "keq_on", keysEq, pedals::makeKeysEq },
+    { "autoPan", "Auto-Pan", "Prance", "pan_on", autoPan, pedals::makeAutoPan },
+};
 } // namespace
 
 namespace pedals
@@ -286,7 +320,16 @@ const PedalInfo* find(std::string_view key)
         if (key == info.key)
             return &info;
 
+    for (const auto& info : keyboardPedals)
+        if (key == info.key)
+            return &info;
+
     return nullptr;
+}
+
+std::span<const PedalInfo> keyboardCatalog()
+{
+    return keyboardPedals;
 }
 
 } // namespace pedals

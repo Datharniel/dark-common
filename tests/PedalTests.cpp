@@ -31,6 +31,20 @@ std::vector<float> pluck(double rate, double seconds, double note)
     return out;
 }
 
+/** Every pedal of both lists: Dark Prowler's and the keyboard ones. */
+std::vector<const PedalInfo*> everyPedal()
+{
+    std::vector<const PedalInfo*> all;
+
+    for (const auto& info : pedals::catalog())
+        all.push_back(&info);
+
+    for (const auto& info : pedals::keyboardCatalog())
+        all.push_back(&info);
+
+    return all;
+}
+
 std::vector<float> defaultsOf(const PedalInfo& info)
 {
     std::vector<float> values(Pedal::maxParameters, 0.0f);
@@ -44,14 +58,15 @@ std::vector<float> defaultsOf(const PedalInfo& info)
 
 TEST_CASE("Shared pedals: every one is listed once, with short unique IDs and sane defaults", "[pedals]")
 {
-    const auto pedals = pedals::catalog();
-    REQUIRE(pedals.size() == 25);
+    REQUIRE(pedals::catalog().size() == 25);
+    REQUIRE(pedals::keyboardCatalog().size() == 3);
 
     std::set<std::string> keys, ids;
     size_t idCount = 0;
 
-    for (const auto& info : pedals)
+    for (const auto* pedal : everyPedal())
     {
+        const auto& info = *pedal;
         INFO(info.key);
         CHECK(keys.insert(info.key).second);
         CHECK(pedals::find(info.key) == &info);
@@ -83,8 +98,9 @@ TEST_CASE("Shared pedals: every one is listed once, with short unique IDs and sa
 
 TEST_CASE("Shared pedals: mono and stereo, any rate, any block size: finite and bounded", "[pedals][safety]")
 {
-    for (const auto& info : pedals::catalog())
+    for (const auto* pedalInfo : everyPedal())
     {
+        const auto& info = *pedalInfo;
         for (const double rate : { 44100.0, 96000.0 })
         {
             for (const int channels : { 1, 2 })
@@ -129,8 +145,9 @@ TEST_CASE("Shared pedals: mono and stereo, any rate, any block size: finite and 
 
 TEST_CASE("Shared pedals with trails ring on when switched off, then finish", "[pedals]")
 {
-    for (const auto& info : pedals::catalog())
+    for (const auto* pedalInfo : everyPedal())
     {
+        const auto& info = *pedalInfo;
         auto pedal = info.make();
 
         if (! pedal->hasTrails())

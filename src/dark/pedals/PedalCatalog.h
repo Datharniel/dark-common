@@ -76,7 +76,13 @@ inline constexpr int prowlerNewestHint = 8;
 /** Every shared pedal, in Dark Prowler's catalog order (its Copycat and Alley stay in Dark Prowler: NAM and IRs). */
 std::span<const PedalInfo> catalog();
 
-/** The shared pedal with this key ("overdrive"), or nullptr. */
+/**
+    The keyboard pedals (Dark Purr's, usable by any app): Zoomies (rotary speaker), Lynx (keyboard EQ), Prance
+    (stereo auto-pan). Kept apart from catalog() so Dark Prowler's list stays as it is.
+*/
+std::span<const PedalInfo> keyboardCatalog();
+
+/** The shared pedal with this key ("overdrive", "rotary"), in either list, or nullptr. */
 const PedalInfo* find(std::string_view key);
 
 } // namespace pedals

@@ -49,4 +49,9 @@ std::unique_ptr<Pedal> makeEnvelopeFilter();   // EnvelopeFilters.cpp
 std::unique_ptr<Pedal> makeOptoFilter();       // EnvelopeFilters.cpp
 std::unique_ptr<Pedal> makeAttackDecay();      // AttackDecay.cpp
 
+// Keys.cpp: keyboard pedals (Dark Purr)
+std::unique_ptr<Pedal> makeRotary();
+std::unique_ptr<Pedal> makeKeysEq();
+std::unique_ptr<Pedal> makeAutoPan();
+
 } // namespace dark::pedals

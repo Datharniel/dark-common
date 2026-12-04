@@ -42,6 +42,7 @@ set(DARK_COMMON_PEDAL_SOURCES
     "${DARK_COMMON_DIR}/src/dark/pedals/Drive.cpp"
     "${DARK_COMMON_DIR}/src/dark/pedals/Dynamics.cpp"
     "${DARK_COMMON_DIR}/src/dark/pedals/EnvelopeFilters.cpp"
+    "${DARK_COMMON_DIR}/src/dark/pedals/Keys.cpp"
     "${DARK_COMMON_DIR}/src/dark/pedals/Looper.cpp"
     "${DARK_COMMON_DIR}/src/dark/pedals/Modulation.cpp"
     "${DARK_COMMON_DIR}/src/dark/pedals/PedalCatalog.cpp"
@@ -51,7 +52,8 @@ set(DARK_COMMON_PEDAL_SOURCES
 
 set(DARK_COMMON_PEDAL_TESTS
     "${DARK_COMMON_DIR}/tests/PedalTests.cpp"
-    "${DARK_COMMON_DIR}/tests/PedalboardTests.cpp")
+    "${DARK_COMMON_DIR}/tests/PedalboardTests.cpp"
+    "${DARK_COMMON_DIR}/tests/KeysPedalTests.cpp")
 
 function(dark_common_add_pedals_to target)
     if(NOT TARGET signalsmith-stretch)
