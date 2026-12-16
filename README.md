@@ -1,5 +1,7 @@
 # dark-common
 
+By **Daniel Andrade** ([Datharniel](https://github.com/Datharniel)).
+
 Code shared by Datharniel's audio apps, so a fix in one is a fix in all:
 
 | App | Repository | Uses |
@@ -89,4 +91,6 @@ The apps pin a commit of this repo (that's what a submodule is), so nothing chan
 
 ## Licence
 
-GNU Affero General Public License v3.0, like Dark Prowler (see `LICENSE.md`). An app that includes this code is under the AGPL too when it's distributed.
+Copyright © 2026 Daniel Andrade (Datharniel). GNU Affero General Public License v3.0, like Dark Prowler (see `LICENSE.md`). An app that includes this code is under the AGPL too when it's distributed.
+
+[NOTICE.md](NOTICE.md) adds two terms: software that includes this code must keep the credit "Includes dark-common by Daniel Andrade (Datharniel)" with a link to this repository, and modified versions must say that they are modified. To use the code in a closed-source or commercial product, ask for a commercial licence (see [NOTICE.md](NOTICE.md)).
