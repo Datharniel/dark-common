@@ -1,0 +1,11 @@
+# Dependabot: weekly pull requests that keep dependencies up to date.
+# Submodules (JUCE, Catch2, dark-common...) are pinned on purpose and updated by hand.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
