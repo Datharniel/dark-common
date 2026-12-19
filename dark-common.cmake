@@ -11,6 +11,7 @@
 set(DARK_COMMON_DIR "${CMAKE_CURRENT_LIST_DIR}")
 
 set(DARK_COMMON_SOURCES
+    "${DARK_COMMON_DIR}/src/dark/drums/DrumKit.cpp"
     "${DARK_COMMON_DIR}/src/dark/dsp/PitchDetector.cpp"
     "${DARK_COMMON_DIR}/src/dark/dsp/Tuner.cpp"
     "${DARK_COMMON_DIR}/src/dark/midi/MidiEvent.cpp"
@@ -18,6 +19,7 @@ set(DARK_COMMON_SOURCES
     "${DARK_COMMON_DIR}/src/dark/midi/ProwlerFootswitches.cpp")
 
 set(DARK_COMMON_TESTS
+    "${DARK_COMMON_DIR}/tests/DrumTests.cpp"
     "${DARK_COMMON_DIR}/tests/PitchDetectorTests.cpp"
     "${DARK_COMMON_DIR}/tests/TunerTests.cpp"
     "${DARK_COMMON_DIR}/tests/MidiTests.cpp"
